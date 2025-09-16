@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16
+    container_name: hypermanager-db
+    env_file:
+      - .env.local
+    environment:
+      POSTGRES_DB: hypermanager
+      POSTGRES_USER: hypermanager
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - hypermanager-network
+
+  # HyperManager Application
+  hypermanager:
+    build: .
+    container_name: hypermanager-app
+    env_file:
+      - .env.local
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      SKIP_REPLIT_AUTH: "true"
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - hypermanager-network
+    volumes:
+      - vm_templates:/app/vm-templates
+      - vm_storage:/app/vm-storage
+
+volumes:
+  postgres_data:
+  vm_templates:
+  vm_storage:
+
+networks:
+  hypermanager-network:
+    driver: bridge
